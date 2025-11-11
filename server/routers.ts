@@ -182,6 +182,26 @@ export const appRouter = router({
         return await db.getDailyChecksByGoal(input.goalId);
       }),
   }),
+
+  progress: router({
+    getGoalProgress: protectedProcedure
+      .input(z.object({
+        goalId: z.number(),
+        startDate: z.date(),
+        endDate: z.date(),
+      }))
+      .query(async ({ input }) => {
+        return await db.getGoalProgress(input.goalId, input.startDate, input.endDate);
+      }),
+
+    getChallengeProgress: protectedProcedure
+      .input(z.object({
+        challengeId: z.number(),
+      }))
+      .query(async ({ ctx, input }) => {
+        return await db.getChallengeProgress(input.challengeId, ctx.user.id);
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

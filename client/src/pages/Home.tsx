@@ -1,6 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Loader2, Plus, Target, Moon, Sun } from "lucide-react";
 import { APP_LOGO, APP_TITLE, getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
@@ -8,6 +9,48 @@ import { useLocation } from "wouter";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useTheme } from "@/contexts/ThemeContext";
+
+function ChallengeCard({ challenge }: { challenge: any }) {
+  const [, setLocation] = useLocation();
+  const progressQuery = trpc.progress.getChallengeProgress.useQuery(
+    { challengeId: challenge.id },
+    { enabled: !!challenge.id }
+  );
+
+  return (
+    <Card
+      className="cursor-pointer hover:shadow-lg transition-shadow"
+      onClick={() => setLocation(`/challenge/${challenge.id}`)}
+    >
+      <CardHeader>
+        <CardTitle className="text-card-foreground">{challenge.title}</CardTitle>
+        <CardDescription>
+          {format(new Date(challenge.startDate), "dd/MM/yyyy", { locale: ptBR })} -{" "}
+          {format(new Date(challenge.endDate), "dd/MM/yyyy", { locale: ptBR })}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {challenge.description && (
+          <p className="text-sm text-muted-foreground line-clamp-2">
+            {challenge.description}
+          </p>
+        )}
+        {progressQuery.data && (
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Progresso</span>
+              <span>{progressQuery.data.percentage}%</span>
+            </div>
+            <Progress value={progressQuery.data.percentage} />
+            <p className="text-xs text-muted-foreground">
+              {progressQuery.data.completed} de {progressQuery.data.total} checks completados
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Home() {
   const { user, loading, isAuthenticated } = useAuth();
@@ -92,26 +135,7 @@ export default function Home() {
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {challengesQuery.data?.map((challenge) => (
-            <Card
-              key={challenge.id}
-              className="cursor-pointer hover:shadow-lg transition-shadow"
-              onClick={() => setLocation(`/challenge/${challenge.id}`)}
-            >
-              <CardHeader>
-                <CardTitle className="text-card-foreground">{challenge.title}</CardTitle>
-                <CardDescription>
-                  {format(new Date(challenge.startDate), "dd/MM/yyyy", { locale: ptBR })} -{" "}
-                  {format(new Date(challenge.endDate), "dd/MM/yyyy", { locale: ptBR })}
-                </CardDescription>
-              </CardHeader>
-              {challenge.description && (
-                <CardContent>
-                  <p className="text-sm text-muted-foreground line-clamp-2">
-                    {challenge.description}
-                  </p>
-                </CardContent>
-              )}
-            </Card>
+            <ChallengeCard key={challenge.id} challenge={challenge} />
           ))}
         </div>
       </main>

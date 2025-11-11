@@ -39,3 +39,9 @@
 
 ## Correção de Erros
 - [x] Corrigir erro de tRPC retornando HTML ao invés de JSON
+
+## Barras de Progresso
+- [x] Adicionar cálculo de progresso baseado em checks diários
+- [x] Implementar componente de barra de progresso
+- [x] Adicionar barra de progresso nos cards de desafios
+- [x] Adicionar barra de progresso nos cards de metas

@@ -280,3 +280,53 @@ export async function getUsersByEmail(email: string) {
   
   return result;
 }
+
+// Progress calculation helpers
+export async function getGoalProgress(goalId: number, startDate: Date, endDate: Date) {
+  const db = await getDb();
+  if (!db) return { completed: 0, total: 0, percentage: 0 };
+  
+  // Calculate total days in the challenge period
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  const today = new Date();
+  
+  // Only count days up to today or end date, whichever is earlier
+  const effectiveEnd = today < end ? today : end;
+  const totalDays = Math.max(1, Math.ceil((effectiveEnd.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1);
+  
+  // Count completed checks
+  const checks = await db
+    .select()
+    .from(dailyChecks)
+    .where(eq(dailyChecks.goalId, goalId));
+  
+  const completed = checks.length;
+  const percentage = Math.round((completed / totalDays) * 100);
+  
+  return { completed, total: totalDays, percentage };
+}
+
+export async function getChallengeProgress(challengeId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return { completed: 0, total: 0, percentage: 0 };
+  
+  const challenge = await getChallengeById(challengeId);
+  if (!challenge) return { completed: 0, total: 0, percentage: 0 };
+  
+  const userGoals = await getGoalsByUserAndChallenge(userId, challengeId);
+  if (userGoals.length === 0) return { completed: 0, total: 0, percentage: 0 };
+  
+  let totalCompleted = 0;
+  let totalPossible = 0;
+  
+  for (const goal of userGoals) {
+    const progress = await getGoalProgress(goal.id, challenge.startDate, challenge.endDate);
+    totalCompleted += progress.completed;
+    totalPossible += progress.total;
+  }
+  
+  const percentage = totalPossible > 0 ? Math.round((totalCompleted / totalPossible) * 100) : 0;
+  
+  return { completed: totalCompleted, total: totalPossible, percentage };
+}

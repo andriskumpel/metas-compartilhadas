@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Loader2, ArrowLeft, Target, Plus, CheckCircle2, Circle, UserPlus } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -13,6 +14,56 @@ import { toast } from "sonner";
 import { APP_TITLE } from "@/const";
 import { format, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
+
+function GoalCard({ goal, challenge, onToggleCheck, isLoading }: {
+  goal: any;
+  challenge: any;
+  onToggleCheck: (goalId: number) => void;
+  isLoading: boolean;
+}) {
+  const progressQuery = trpc.progress.getGoalProgress.useQuery(
+    {
+      goalId: goal.id,
+      startDate: new Date(challenge.startDate),
+      endDate: new Date(challenge.endDate),
+    },
+    { enabled: !!goal.id }
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">{goal.title}</CardTitle>
+        {goal.description && (
+          <CardDescription>{goal.description}</CardDescription>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {progressQuery.data && (
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Progresso</span>
+              <span>{progressQuery.data.percentage}%</span>
+            </div>
+            <Progress value={progressQuery.data.percentage} />
+            <p className="text-xs text-muted-foreground">
+              {progressQuery.data.completed} de {progressQuery.data.total} dias completados
+            </p>
+          </div>
+        )}
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => onToggleCheck(goal.id)}
+          disabled={isLoading}
+        >
+          <CheckCircle2 className="w-4 h-4 mr-2" />
+          Marcar Hoje
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function ChallengeDetail() {
   const { id } = useParams<{ id: string }>();
@@ -293,25 +344,13 @@ export default function ChallengeDetail() {
               {challengeQuery.data.goals
                 .filter(g => g.userId === user?.id)
                 .map((goal) => (
-                  <Card key={goal.id}>
-                    <CardHeader>
-                      <CardTitle className="text-lg">{goal.title}</CardTitle>
-                      {goal.description && (
-                        <CardDescription>{goal.description}</CardDescription>
-                      )}
-                    </CardHeader>
-                    <CardContent>
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => handleToggleCheck(goal.id)}
-                        disabled={toggleCheckMutation.isPending}
-                      >
-                        <CheckCircle2 className="w-4 h-4 mr-2" />
-                        Marcar Hoje
-                      </Button>
-                    </CardContent>
-                  </Card>
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    challenge={challengeQuery.data}
+                    onToggleCheck={handleToggleCheck}
+                    isLoading={toggleCheckMutation.isPending}
+                  />
                 ))}
             </div>
           </div>
