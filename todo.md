@@ -33,3 +33,6 @@
 ## Logo Moderna
 - [x] Gerar logo criativa para geração Z
 - [x] Atualizar APP_LOGO no código
+
+## Mudança de Nome
+- [x] Atualizar VITE_APP_TITLE para "mais que amigos, friends"
