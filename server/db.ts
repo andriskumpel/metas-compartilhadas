@@ -1,11 +1,21 @@
-import { eq } from "drizzle-orm";
+import { eq, and, desc, gte, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { 
+  InsertUser, 
+  users, 
+  challenges, 
+  InsertChallenge,
+  challengeParticipants,
+  InsertChallengeParticipant,
+  goals,
+  InsertGoal,
+  dailyChecks,
+  InsertDailyCheck
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -89,4 +99,184 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Challenge helpers
+export async function createChallenge(challenge: InsertChallenge) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(challenges).values(challenge);
+  return result[0].insertId;
+}
+
+export async function getChallengeById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(challenges).where(eq(challenges.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getChallengesByUser(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select({
+      id: challenges.id,
+      title: challenges.title,
+      description: challenges.description,
+      startDate: challenges.startDate,
+      endDate: challenges.endDate,
+      createdBy: challenges.createdBy,
+      createdAt: challenges.createdAt,
+      updatedAt: challenges.updatedAt,
+    })
+    .from(challenges)
+    .innerJoin(challengeParticipants, eq(challenges.id, challengeParticipants.challengeId))
+    .where(eq(challengeParticipants.userId, userId))
+    .orderBy(desc(challenges.createdAt));
+  
+  return result;
+}
+
+// Challenge participant helpers
+export async function addParticipant(participant: InsertChallengeParticipant) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(challengeParticipants).values(participant);
+}
+
+export async function getParticipantsByChallengeId(challengeId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      joinedAt: challengeParticipants.joinedAt,
+    })
+    .from(challengeParticipants)
+    .innerJoin(users, eq(challengeParticipants.userId, users.id))
+    .where(eq(challengeParticipants.challengeId, challengeId));
+  
+  return result;
+}
+
+export async function isUserParticipant(userId: number, challengeId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  
+  const result = await db
+    .select()
+    .from(challengeParticipants)
+    .where(
+      and(
+        eq(challengeParticipants.userId, userId),
+        eq(challengeParticipants.challengeId, challengeId)
+      )
+    )
+    .limit(1);
+  
+  return result.length > 0;
+}
+
+// Goal helpers
+export async function createGoal(goal: InsertGoal) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(goals).values(goal);
+  return result[0].insertId;
+}
+
+export async function getGoalsByChallenge(challengeId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(goals)
+    .where(eq(goals.challengeId, challengeId))
+    .orderBy(desc(goals.createdAt));
+  
+  return result;
+}
+
+export async function getGoalsByUserAndChallenge(userId: number, challengeId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(goals)
+    .where(
+      and(
+        eq(goals.userId, userId),
+        eq(goals.challengeId, challengeId)
+      )
+    )
+    .orderBy(desc(goals.createdAt));
+  
+  return result;
+}
+
+// Daily check helpers
+export async function createDailyCheck(check: InsertDailyCheck) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(dailyChecks).values(check);
+}
+
+export async function getDailyChecksByGoal(goalId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(dailyChecks)
+    .where(eq(dailyChecks.goalId, goalId))
+    .orderBy(desc(dailyChecks.checkDate));
+  
+  return result;
+}
+
+export async function getDailyCheckByGoalAndDate(goalId: number, checkDate: Date) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const startOfDay = new Date(checkDate);
+  startOfDay.setHours(0, 0, 0, 0);
+  
+  const endOfDay = new Date(checkDate);
+  endOfDay.setHours(23, 59, 59, 999);
+  
+  const result = await db
+    .select()
+    .from(dailyChecks)
+    .where(
+      and(
+        eq(dailyChecks.goalId, goalId),
+        gte(dailyChecks.checkDate, startOfDay),
+        lte(dailyChecks.checkDate, endOfDay)
+      )
+    )
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUsersByEmail(email: string) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, email));
+  
+  return result;
+}

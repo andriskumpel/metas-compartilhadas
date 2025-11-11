@@ -1,0 +1,35 @@
+# Metas Compartilhadas - TODO
+
+## Backend & Database
+- [x] Criar tabela de desafios (challenges) com título, descrição, data início/fim
+- [x] Criar tabela de participantes (challenge_participants) para vincular usuários aos desafios
+- [x] Criar tabela de metas (goals) vinculadas a desafios
+- [x] Criar tabela de checks diários (daily_checks) para registrar conclusão de metas
+- [x] Implementar API para criar desafios
+- [x] Implementar API para convidar amigos para desafios
+- [x] Implementar API para listar desafios do usuário
+- [x] Implementar API para adicionar metas a um desafio
+- [x] Implementar API para registrar check diário de uma meta
+- [x] Implementar API para visualizar progresso de um desafio
+
+## Frontend
+- [x] Definir paleta de cores e estilo minimalista
+- [x] Criar página inicial (Home) com lista de desafios
+- [x] Criar página de criação de novo desafio
+- [x] Criar página de detalhes do desafio com lista de metas
+- [x] Implementar componente de visualização de progresso
+- [x] Implementar sistema de check diário (botão/toggle)
+- [x] Adicionar navegação entre páginas
+- [x] Implementar estados de loading e erro
+- [x] Adicionar feedback visual para ações (toasts)
+
+## UX & Polimento
+- [x] Testar fluxo completo de criação de desafio
+- [x] Testar compartilhamento e visualização entre usuários
+- [x] Testar sistema de checks diários
+- [x] Verificar responsividade mobile
+- [x] Adicionar estados vazios (sem desafios, sem metas)
+
+## Logo Moderna
+- [x] Gerar logo criativa para geração Z
+- [x] Atualizar APP_LOGO no código
