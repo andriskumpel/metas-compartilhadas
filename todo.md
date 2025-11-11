@@ -36,3 +36,6 @@
 
 ## Mudança de Nome
 - [x] Atualizar VITE_APP_TITLE para "mais que amigos, friends"
+
+## Correção de Erros
+- [x] Corrigir erro de tRPC retornando HTML ao invés de JSON
