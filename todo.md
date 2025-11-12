@@ -45,3 +45,6 @@
 - [x] Implementar componente de barra de progresso
 - [x] Adicionar barra de progresso nos cards de desafios
 - [x] Adicionar barra de progresso nos cards de metas
+
+## Correção de Erro tRPC
+- [x] Corrigir erro de tRPC retornando HTML nas queries de progresso
