@@ -6,7 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, ArrowLeft, Target, Plus, CheckCircle2, Circle, UserPlus } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Loader2, ArrowLeft, Target, Plus, CheckCircle2, Circle, UserPlus, Edit, Trash2, MoreVertical } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLocation, useParams } from "wouter";
 import { useState, useMemo } from "react";
@@ -21,6 +23,12 @@ function GoalCard({ goal, challenge, onToggleCheck, isLoading }: {
   onToggleCheck: (goalId: number) => void;
   isLoading: boolean;
 }) {
+  const [showEditGoal, setShowEditGoal] = useState(false);
+  const [showDeleteGoal, setShowDeleteGoal] = useState(false);
+  const [editGoalTitle, setEditGoalTitle] = useState("");
+  const [editGoalDescription, setEditGoalDescription] = useState("");
+  const utils = trpc.useUtils();
+
   const progressQuery = trpc.progress.getGoalProgress.useQuery(
     {
       goalId: goal.id,
@@ -30,38 +38,183 @@ function GoalCard({ goal, challenge, onToggleCheck, isLoading }: {
     { enabled: !!goal.id }
   );
 
+  const updateGoalMutation = trpc.goals.update.useMutation({
+    onSuccess: () => {
+      toast.success("Meta atualizada!");
+      setShowEditGoal(false);
+      utils.challenges.getById.invalidate({ id: challenge.id });
+    },
+    onError: (error) => {
+      toast.error(error.message || "Erro ao atualizar meta");
+    },
+  });
+
+  const deleteGoalMutation = trpc.goals.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Meta excluída!");
+      utils.challenges.getById.invalidate({ id: challenge.id });
+    },
+    onError: (error) => {
+      toast.error(error.message || "Erro ao excluir meta");
+    },
+  });
+
+  const handleEditGoal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editGoalTitle) {
+      toast.error("Digite um título");
+      return;
+    }
+    updateGoalMutation.mutate({
+      id: goal.id,
+      title: editGoalTitle,
+      description: editGoalDescription || undefined,
+    });
+  };
+
+  const handleDeleteGoal = () => {
+    deleteGoalMutation.mutate({ id: goal.id });
+  };
+
+  const openEditDialog = () => {
+    setEditGoalTitle(goal.title);
+    setEditGoalDescription(goal.description || "");
+    setShowEditGoal(true);
+  };
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">{goal.title}</CardTitle>
-        {goal.description && (
-          <CardDescription>{goal.description}</CardDescription>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {progressQuery.data && (
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Progresso</span>
-              <span>{progressQuery.data.percentage}%</span>
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <CardTitle className="text-lg">{goal.title}</CardTitle>
+              {goal.description && (
+                <CardDescription>{goal.description}</CardDescription>
+              )}
             </div>
-            <Progress value={progressQuery.data.percentage} />
-            <p className="text-xs text-muted-foreground">
-              {progressQuery.data.completed} de {progressQuery.data.total} dias completados
-            </p>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <MoreVertical className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={openEditDialog}>
+                  <Edit className="w-4 h-4 mr-2" />
+                  Editar
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => setShowDeleteGoal(true)}
+                  className="text-destructive"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Excluir
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-        )}
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={() => onToggleCheck(goal.id)}
-          disabled={isLoading}
-        >
-          <CheckCircle2 className="w-4 h-4 mr-2" />
-          Marcar Hoje
-        </Button>
-      </CardContent>
-    </Card>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {progressQuery.data && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Progresso</span>
+                <span>{progressQuery.data.percentage}%</span>
+              </div>
+              <Progress value={progressQuery.data.percentage} />
+              <p className="text-xs text-muted-foreground">
+                {progressQuery.data.completed} de {progressQuery.data.total} dias completados
+              </p>
+            </div>
+          )}
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => onToggleCheck(goal.id)}
+            disabled={isLoading}
+          >
+            <CheckCircle2 className="w-4 h-4 mr-2" />
+            Marcar Hoje
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Edit Goal Dialog */}
+      <Dialog open={showEditGoal} onOpenChange={setShowEditGoal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Meta</DialogTitle>
+            <DialogDescription>
+              Atualize as informações da meta
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEditGoal} className="space-y-4">
+            <div>
+              <Label htmlFor="editGoalTitle">Título *</Label>
+              <Input
+                id="editGoalTitle"
+                value={editGoalTitle}
+                onChange={(e) => setEditGoalTitle(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="editGoalDescription">Descrição</Label>
+              <Textarea
+                id="editGoalDescription"
+                value={editGoalDescription}
+                onChange={(e) => setEditGoalDescription(e.target.value)}
+                rows={3}
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowEditGoal(false)}
+                disabled={updateGoalMutation.isPending}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={updateGoalMutation.isPending}>
+                {updateGoalMutation.isPending && (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                )}
+                Salvar
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Goal Dialog */}
+      <AlertDialog open={showDeleteGoal} onOpenChange={setShowDeleteGoal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir Meta</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir esta meta? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteGoalMutation.isPending}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteGoal}
+              disabled={deleteGoalMutation.isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteGoalMutation.isPending && (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              )}
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -73,9 +226,13 @@ export default function ChallengeDetail() {
   
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
+  const [showEditChallenge, setShowEditChallenge] = useState(false);
+  const [showDeleteChallenge, setShowDeleteChallenge] = useState(false);
   const [goalTitle, setGoalTitle] = useState("");
   const [goalDescription, setGoalDescription] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [editChallengeTitle, setEditChallengeTitle] = useState("");
+  const [editChallengeDescription, setEditChallengeDescription] = useState("");
 
   const utils = trpc.useUtils();
 
@@ -119,6 +276,28 @@ export default function ChallengeDetail() {
     },
   });
 
+  const updateChallengeMutation = trpc.challenges.update.useMutation({
+    onSuccess: () => {
+      toast.success("Desafio atualizado!");
+      setShowEditChallenge(false);
+      utils.challenges.getById.invalidate({ id: challengeId });
+      utils.challenges.list.invalidate();
+    },
+    onError: (error) => {
+      toast.error(error.message || "Erro ao atualizar desafio");
+    },
+  });
+
+  const deleteChallengeMutation = trpc.challenges.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Desafio excluído!");
+      setLocation("/");
+    },
+    onError: (error) => {
+      toast.error(error.message || "Erro ao excluir desafio");
+    },
+  });
+
   const handleAddGoal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!goalTitle) {
@@ -150,6 +329,31 @@ export default function ChallengeDetail() {
       challengeId,
       email: inviteEmail,
     });
+  };
+
+  const handleEditChallenge = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editChallengeTitle) {
+      toast.error("Digite um título");
+      return;
+    }
+    updateChallengeMutation.mutate({
+      id: challengeId,
+      title: editChallengeTitle,
+      description: editChallengeDescription || undefined,
+    });
+  };
+
+  const handleDeleteChallenge = () => {
+    deleteChallengeMutation.mutate({ id: challengeId });
+  };
+
+  const openEditDialog = () => {
+    if (challengeQuery.data) {
+      setEditChallengeTitle(challengeQuery.data.title);
+      setEditChallengeDescription(challengeQuery.data.description || "");
+      setShowEditChallenge(true);
+    }
   };
 
   if (authLoading) {
@@ -204,7 +408,30 @@ export default function ChallengeDetail() {
                       {format(new Date(challengeQuery.data.endDate), "dd/MM/yyyy", { locale: ptBR })}
                     </CardDescription>
                   </div>
-                  <Dialog open={showInvite} onOpenChange={setShowInvite}>
+                  <div className="flex gap-2">
+                    {challengeQuery.data.createdBy === user?.id && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={openEditDialog}>
+                            <Edit className="w-4 h-4 mr-2" />
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => setShowDeleteChallenge(true)}
+                            className="text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            Excluir
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                    <Dialog open={showInvite} onOpenChange={setShowInvite}>
                     <DialogTrigger asChild>
                       <Button variant="outline" size="sm">
                         <UserPlus className="w-4 h-4 mr-2" />
@@ -249,6 +476,7 @@ export default function ChallengeDetail() {
                       </form>
                     </DialogContent>
                   </Dialog>
+                  </div>
                 </div>
                 {challengeQuery.data.description && (
                   <p className="text-muted-foreground mt-2">{challengeQuery.data.description}</p>
@@ -270,6 +498,81 @@ export default function ChallengeDetail() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Edit Challenge Dialog */}
+            <Dialog open={showEditChallenge} onOpenChange={setShowEditChallenge}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Editar Desafio</DialogTitle>
+                  <DialogDescription>
+                    Atualize as informações do desafio
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleEditChallenge} className="space-y-4">
+                  <div>
+                    <Label htmlFor="editTitle">Título *</Label>
+                    <Input
+                      id="editTitle"
+                      value={editChallengeTitle}
+                      onChange={(e) => setEditChallengeTitle(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="editDescription">Descrição</Label>
+                    <Textarea
+                      id="editDescription"
+                      value={editChallengeDescription}
+                      onChange={(e) => setEditChallengeDescription(e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setShowEditChallenge(false)}
+                      disabled={updateChallengeMutation.isPending}
+                    >
+                      Cancelar
+                    </Button>
+                    <Button type="submit" disabled={updateChallengeMutation.isPending}>
+                      {updateChallengeMutation.isPending && (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      )}
+                      Salvar
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+
+            {/* Delete Challenge Dialog */}
+            <AlertDialog open={showDeleteChallenge} onOpenChange={setShowDeleteChallenge}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir Desafio</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Tem certeza que deseja excluir este desafio? Esta ação não pode ser desfeita e todos os dados relacionados serão perdidos.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={deleteChallengeMutation.isPending}>
+                    Cancelar
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteChallenge}
+                    disabled={deleteChallengeMutation.isPending}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    {deleteChallengeMutation.isPending && (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    )}
+                    Excluir
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
 
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-foreground">Minhas Metas</h2>

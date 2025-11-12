@@ -86,6 +86,43 @@ export const appRouter = router({
         };
       }),
 
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        title: z.string().min(1).max(255).optional(),
+        description: z.string().optional(),
+        startDate: z.date().optional(),
+        endDate: z.date().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const challenge = await db.getChallengeById(input.id);
+        if (!challenge) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Challenge not found" });
+        }
+        if (challenge.createdBy !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Only the creator can edit this challenge" });
+        }
+
+        const { id, ...updateData } = input;
+        await db.updateChallenge(id, updateData);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const challenge = await db.getChallengeById(input.id);
+        if (!challenge) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Challenge not found" });
+        }
+        if (challenge.createdBy !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Only the creator can delete this challenge" });
+        }
+
+        await db.deleteChallenge(input.id);
+        return { success: true };
+      }),
+
     addParticipant: protectedProcedure
       .input(z.object({
         challengeId: z.number(),
@@ -149,6 +186,41 @@ export const appRouter = router({
         }
 
         return await db.getGoalsByChallenge(input.challengeId);
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        title: z.string().min(1).max(255).optional(),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const goal = await db.getGoalById(input.id);
+        if (!goal) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Goal not found" });
+        }
+        if (goal.userId !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "You can only edit your own goals" });
+        }
+
+        const { id, ...updateData } = input;
+        await db.updateGoal(id, updateData);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const goal = await db.getGoalById(input.id);
+        if (!goal) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Goal not found" });
+        }
+        if (goal.userId !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "You can only delete your own goals" });
+        }
+
+        await db.deleteGoal(input.id);
+        return { success: true };
       }),
   }),
 

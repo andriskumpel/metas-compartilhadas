@@ -48,3 +48,13 @@
 
 ## Correção de Erro tRPC
 - [x] Corrigir erro de tRPC retornando HTML nas queries de progresso
+
+## Editar e Excluir
+- [x] Adicionar API para editar desafios
+- [x] Adicionar API para excluir desafios
+- [x] Adicionar API para editar metas
+- [x] Adicionar API para excluir metas
+- [x] Adicionar UI de edição de desafios
+- [x] Adicionar UI de exclusão de desafios
+- [x] Adicionar UI de edição de metas
+- [x] Adicionar UI de exclusão de metas

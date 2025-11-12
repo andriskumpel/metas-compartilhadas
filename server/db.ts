@@ -1,4 +1,4 @@
-import { eq, and, desc, gte, lte } from "drizzle-orm";
+import { eq, and, gte, lte, desc, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { 
   InsertUser, 
@@ -329,4 +329,53 @@ export async function getChallengeProgress(challengeId: number, userId: number) 
   const percentage = totalPossible > 0 ? Math.round((totalCompleted / totalPossible) * 100) : 0;
   
   return { completed: totalCompleted, total: totalPossible, percentage };
+}
+
+// Update and delete helpers
+export async function updateChallenge(id: number, data: Partial<InsertChallenge>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(challenges).set(data).where(eq(challenges.id, id));
+}
+
+export async function deleteChallenge(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Get all goals for this challenge
+  const challengeGoals = await db.select({ id: goals.id }).from(goals).where(eq(goals.challengeId, id));
+  const goalIds = challengeGoals.map(g => g.id);
+  
+  // Delete related data first
+  if (goalIds.length > 0) {
+    await db.delete(dailyChecks).where(inArray(dailyChecks.goalId, goalIds));
+  }
+  await db.delete(goals).where(eq(goals.challengeId, id));
+  await db.delete(challengeParticipants).where(eq(challengeParticipants.challengeId, id));
+  await db.delete(challenges).where(eq(challenges.id, id));
+}
+
+export async function updateGoal(id: number, data: Partial<InsertGoal>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(goals).set(data).where(eq(goals.id, id));
+}
+
+export async function deleteGoal(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Delete related daily checks first
+  await db.delete(dailyChecks).where(eq(dailyChecks.goalId, id));
+  await db.delete(goals).where(eq(goals.id, id));
+}
+
+export async function getGoalById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(goals).where(eq(goals.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
 }
