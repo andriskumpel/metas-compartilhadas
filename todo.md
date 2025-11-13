@@ -58,3 +58,12 @@
 - [x] Adicionar UI de exclusão de desafios
 - [x] Adicionar UI de edição de metas
 - [x] Adicionar UI de exclusão de metas
+
+## Compartilhamento Social
+- [x] Adicionar campo shareToken ao schema de desafios
+- [x] Criar API para gerar token de compartilhamento
+- [x] Criar API pública para visualizar desafio por token
+- [x] Criar página pública de visualização de desafio
+- [x] Adicionar botão de compartilhamento no desafio
+- [x] Adicionar botões de redes sociais (WhatsApp, Twitter, Facebook)
+- [x] Implementar cópia de link para área de transferência

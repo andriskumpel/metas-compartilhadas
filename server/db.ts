@@ -379,3 +379,46 @@ export async function getGoalById(id: number) {
   const result = await db.select().from(goals).where(eq(goals.id, id)).limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
+
+// Share token helpers
+export async function generateShareToken(challengeId: number): Promise<string> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Generate a random token
+  const token = Math.random().toString(36).substring(2) + Date.now().toString(36);
+  
+  await db.update(challenges).set({ 
+    shareToken: token,
+    isPublic: "true"
+  }).where(eq(challenges.id, challengeId));
+  
+  return token;
+}
+
+export async function getChallengeByShareToken(token: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db
+    .select()
+    .from(challenges)
+    .where(
+      and(
+        eq(challenges.shareToken, token),
+        eq(challenges.isPublic, "true")
+      )
+    )
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function disableSharing(challengeId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(challenges).set({ 
+    isPublic: "false"
+  }).where(eq(challenges.id, challengeId));
+}

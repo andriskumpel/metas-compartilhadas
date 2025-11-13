@@ -123,6 +123,54 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    generateShareLink: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const challenge = await db.getChallengeById(input.id);
+        if (!challenge) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Challenge not found" });
+        }
+        if (challenge.createdBy !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Only the creator can generate share links" });
+        }
+
+        const token = await db.generateShareToken(input.id);
+        return { token };
+      }),
+
+    disableSharing: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const challenge = await db.getChallengeById(input.id);
+        if (!challenge) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Challenge not found" });
+        }
+        if (challenge.createdBy !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Only the creator can disable sharing" });
+        }
+
+        await db.disableSharing(input.id);
+        return { success: true };
+      }),
+
+    getByShareToken: publicProcedure
+      .input(z.object({ token: z.string() }))
+      .query(async ({ input }) => {
+        const challenge = await db.getChallengeByShareToken(input.token);
+        if (!challenge) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Challenge not found or not public" });
+        }
+
+        const participants = await db.getParticipantsByChallengeId(challenge.id);
+        const goals = await db.getGoalsByChallenge(challenge.id);
+
+        return {
+          ...challenge,
+          participants,
+          goals,
+        };
+      }),
+
     addParticipant: protectedProcedure
       .input(z.object({
         challengeId: z.number(),

@@ -28,6 +28,8 @@ export const challenges = mysqlTable("challenges", {
   startDate: timestamp("startDate").notNull(),
   endDate: timestamp("endDate").notNull(),
   createdBy: int("createdBy").notNull(),
+  shareToken: varchar("shareToken", { length: 64 }).unique(),
+  isPublic: mysqlEnum("isPublic", ["true", "false"]).default("false").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
