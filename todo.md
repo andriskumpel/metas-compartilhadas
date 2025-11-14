@@ -67,3 +67,7 @@
 - [x] Adicionar botão de compartilhamento no desafio
 - [x] Adicionar botões de redes sociais (WhatsApp, Twitter, Facebook)
 - [x] Implementar cópia de link para área de transferência
+
+## Correção de Convites
+- [x] Investigar erro no envio de convites
+- [x] Corrigir funcionalidade de convites

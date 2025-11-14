@@ -184,13 +184,16 @@ export const appRouter = router({
 
         const users = await db.getUsersByEmail(input.email);
         if (users.length === 0) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+          throw new TRPCError({ 
+            code: "NOT_FOUND", 
+            message: "Usuário não encontrado. O amigo precisa criar uma conta primeiro em " + process.env.VITE_OAUTH_PORTAL_URL 
+          });
         }
 
         const targetUser = users[0];
         const alreadyParticipant = await db.isUserParticipant(targetUser.id, input.challengeId);
         if (alreadyParticipant) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "User is already a participant" });
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Este usuário já é um participante" });
         }
 
         await db.addParticipant({
