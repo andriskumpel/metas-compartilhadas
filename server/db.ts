@@ -284,7 +284,7 @@ export async function getUsersByEmail(email: string) {
 // Progress calculation helpers
 export async function getGoalProgress(goalId: number, startDate: Date, endDate: Date) {
   const db = await getDb();
-  if (!db) return { completed: 0, total: 0, percentage: 0 };
+  if (!db) return { completed: 0, total: 0, percentage: 0, checks: [] };
   
   // Calculate total days in the challenge period
   const start = new Date(startDate);
@@ -304,7 +304,7 @@ export async function getGoalProgress(goalId: number, startDate: Date, endDate: 
   const completed = checks.length;
   const percentage = Math.round((completed / totalDays) * 100);
   
-  return { completed, total: totalDays, percentage };
+  return { completed, total: totalDays, percentage, checks };
 }
 
 export async function getChallengeProgress(challengeId: number, userId: number) {

@@ -14,7 +14,7 @@ import { useLocation, useParams } from "wouter";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { APP_TITLE } from "@/const";
-import { format, startOfDay } from "date-fns";
+import { format, startOfDay, eachDayOfInterval, isSameDay, isAfter, isBefore } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 function GoalCard({ goal, challenge, onToggleCheck, isLoading }: {
@@ -115,28 +115,87 @@ function GoalCard({ goal, challenge, onToggleCheck, isLoading }: {
             </DropdownMenu>
           </div>
         </CardHeader>
-        <CardContent className="space-y-3">
-          {progressQuery.data && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Progresso</span>
-                <span>{progressQuery.data.percentage}%</span>
-              </div>
-              <Progress value={progressQuery.data.percentage} />
-              <p className="text-xs text-muted-foreground">
-                {progressQuery.data.completed} de {progressQuery.data.total} dias completados
-              </p>
+        <CardContent className="space-y-4">
+          <div className="flex flex-col lg:flex-row gap-4">
+            {/* Progress Section */}
+            <div className="flex-1 space-y-3">
+              {progressQuery.data && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>Progresso</span>
+                    <span>{progressQuery.data.percentage}%</span>
+                  </div>
+                  <Progress value={progressQuery.data.percentage} />
+                  <p className="text-xs text-muted-foreground">
+                    {progressQuery.data.completed} de {progressQuery.data.total} dias completados
+                  </p>
+                </div>
+              )}
+              <Button
+                variant={goal.checkedToday ? "default" : "outline"}
+                className="w-full"
+                onClick={() => onToggleCheck(goal.id)}
+                disabled={isLoading}
+              >
+                {goal.checkedToday ? (
+                  <>
+                    <Check className="w-4 h-4 mr-2" />
+                    Concluído Hoje
+                  </>
+                ) : (
+                  <>
+                    <Circle className="w-4 h-4 mr-2" />
+                    Marcar Hoje
+                  </>
+                )}
+              </Button>
             </div>
-          )}
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => onToggleCheck(goal.id)}
-            disabled={isLoading}
-          >
-            <CheckCircle2 className="w-4 h-4 mr-2" />
-            Marcar Hoje
-          </Button>
+
+            {/* Calendar Section */}
+            {progressQuery.data && (
+              <div className="lg:w-64">
+                <p className="text-xs font-medium text-muted-foreground mb-2">Histórico</p>
+                <div className="grid grid-cols-7 gap-1">
+                  {eachDayOfInterval({
+                    start: new Date(challenge.startDate),
+                    end: new Date(challenge.endDate),
+                  }).slice(0, 35).map((day, idx) => {
+                    const isCompleted = progressQuery.data.checks.some((check: any) => 
+                      isSameDay(new Date(check.checkDate), day)
+                    );
+                    const isToday = isSameDay(day, new Date());
+                    const isFuture = isAfter(day, new Date());
+                    
+                    return (
+                      <div
+                        key={idx}
+                        className={`
+                          aspect-square rounded-sm flex items-center justify-center text-[10px]
+                          ${isCompleted ? 'bg-primary text-primary-foreground' : ''}
+                          ${!isCompleted && !isFuture ? 'bg-muted' : ''}
+                          ${isFuture ? 'bg-muted/30' : ''}
+                          ${isToday ? 'ring-2 ring-primary ring-offset-1' : ''}
+                        `}
+                        title={format(day, 'dd/MM/yyyy', { locale: ptBR })}
+                      >
+                        {format(day, 'd')}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 rounded-sm bg-primary" />
+                    <span>Feito</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 rounded-sm bg-muted" />
+                    <span>Pendente</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
 

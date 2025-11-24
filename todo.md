@@ -71,3 +71,8 @@
 ## Correção de Convites
 - [x] Investigar erro no envio de convites
 - [x] Corrigir funcionalidade de convites
+
+## Melhoria de Interface de Check Diário
+- [x] Melhorar botão de marcar meta como concluída
+- [x] Adicionar calendário visual mostrando dias completados
+- [x] Implementar visualização de histórico de checks
