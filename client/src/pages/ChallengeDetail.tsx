@@ -374,10 +374,9 @@ export default function ChallengeDetail() {
   };
 
   const handleToggleCheck = (goalId: number) => {
-    const today = startOfDay(new Date());
+    // Não enviamos checkDate, deixando o servidor usar a data atual de São Paulo
     toggleCheckMutation.mutate({
       goalId,
-      checkDate: today,
     });
   };
 

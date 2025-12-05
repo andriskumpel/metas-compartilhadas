@@ -279,10 +279,14 @@ export const appRouter = router({
     toggle: protectedProcedure
       .input(z.object({
         goalId: z.number(),
-        checkDate: z.date(),
+        checkDate: z.date().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        const existingCheck = await db.getDailyCheckByGoalAndDate(input.goalId, input.checkDate);
+        // Use timezone de São Paulo para determinar a data do check
+        const { startOfDayInSaoPaulo } = await import("@shared/timezone");
+        const checkDate = input.checkDate ? startOfDayInSaoPaulo(input.checkDate) : startOfDayInSaoPaulo();
+        
+        const existingCheck = await db.getDailyCheckByGoalAndDate(input.goalId, checkDate);
 
         if (existingCheck) {
           // For simplicity, we'll just return success if check already exists
@@ -292,7 +296,7 @@ export const appRouter = router({
         await db.createDailyCheck({
           goalId: input.goalId,
           userId: ctx.user.id,
-          checkDate: input.checkDate,
+          checkDate: checkDate,
           completed: true,
         });
 

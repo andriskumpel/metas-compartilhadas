@@ -76,3 +76,8 @@
 - [x] Melhorar botão de marcar meta como concluída
 - [x] Adicionar calendário visual mostrando dias completados
 - [x] Implementar visualização de histórico de checks
+
+## Configuração de Fuso Horário
+- [x] Configurar timezone de São Paulo no backend
+- [x] Atualizar formatação de datas no frontend para usar timezone correto
+- [x] Garantir que checks diários usem data local de São Paulo
