@@ -81,3 +81,7 @@
 - [x] Configurar timezone de São Paulo no backend
 - [x] Atualizar formatação de datas no frontend para usar timezone correto
 - [x] Garantir que checks diários usem data local de São Paulo
+
+## Atualização de Calendários
+- [x] Atualizar calendários visuais para usar timezone de São Paulo
+- [x] Garantir que "hoje" seja calculado corretamente no frontend

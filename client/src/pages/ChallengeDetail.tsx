@@ -15,7 +15,15 @@ import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { APP_TITLE } from "@/const";
 import { format, startOfDay, eachDayOfInterval, isSameDay, isAfter, isBefore } from "date-fns";
+import { toZonedTime } from "date-fns-tz";
 import { ptBR } from "date-fns/locale";
+
+const TIMEZONE = 'America/Sao_Paulo';
+
+// Retorna a data/hora atual no timezone de São Paulo
+function nowInSaoPaulo(): Date {
+  return toZonedTime(new Date(), TIMEZONE);
+}
 
 function GoalCard({ goal, challenge, onToggleCheck, isLoading }: {
   goal: any;
@@ -160,11 +168,12 @@ function GoalCard({ goal, challenge, onToggleCheck, isLoading }: {
                     start: new Date(challenge.startDate),
                     end: new Date(challenge.endDate),
                   }).slice(0, 35).map((day, idx) => {
+                    const today = nowInSaoPaulo();
                     const isCompleted = progressQuery.data.checks.some((check: any) => 
                       isSameDay(new Date(check.checkDate), day)
                     );
-                    const isToday = isSameDay(day, new Date());
-                    const isFuture = isAfter(day, new Date());
+                    const isToday = isSameDay(day, today);
+                    const isFuture = isAfter(day, today);
                     
                     return (
                       <div
